@@ -26,8 +26,19 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.runtime.collectAsState
+import com.example.app_academia_ulbra.dados.BancoHistorico
 import com.example.app_academia_ulbra.dados.Servidor
+import com.example.app_academia_ulbra.dados.Sessao
+import com.example.app_academia_ulbra.dados.TreinoConcluido
 import com.example.app_academia_ulbra.dados.CorAviso
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import com.example.app_academia_ulbra.dados.FORMAS_PAGAMENTO
 import com.example.app_academia_ulbra.dados.Pagamento
 import com.example.app_academia_ulbra.dados.PagamentoRequest
@@ -53,6 +64,22 @@ fun TelaAlunoTreinos(irPara: (String) -> Unit) {
     var treinos by remember { mutableStateOf<List<Treino>>(emptyList()) }
     var carregando by remember { mutableStateOf(true) }
     var mensagemPlanoInativo by remember { mutableStateOf<String?>(null) }
+    val context = LocalContext.current
+    val escopo = rememberCoroutineScope()
+
+    // guarda no Room que o aluno fez esse treino hoje
+    fun concluirTreino(treino: Treino) {
+        escopo.launch {
+            BancoHistorico.get(context).treinosConcluidos().inserir(
+                TreinoConcluido(
+                    alunoId = Sessao.id,
+                    diaSemana = treino.diaSemana,
+                    quantidadeExercicios = treino.exercicios.size
+                )
+            )
+            mostrarToast(context, "Treino de ${treino.diaSemana} salvo no seu histórico!")
+        }
+    }
 
     LaunchedEffect(Unit) {
         try {
@@ -97,12 +124,89 @@ fun TelaAlunoTreinos(irPara: (String) -> Unit) {
                             TextoSecundario("Carga: ${ex.carga ?: "-"}kg • Repetições: ${ex.repeticoes ?: "-"}")
                             ExercicioMidia(ex.videoUrl)
                         }
+                        Button(
+                            onClick = { concluirTreino(treino) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = Espaco.pequeno)
+                        ) {
+                            Text("Concluir treino de ${treino.diaSemana}")
+                        }
                     }
+                }
+                OutlinedButton(onClick = { irPara("aluno-historico") }, modifier = Modifier.fillMaxWidth()) {
+                    Text("Ver histórico de treinos")
                 }
             }
         }
     }
 }
+
+// lista dos treinos concluídos, lida do banco Room do celular
+@Composable
+fun TelaAlunoHistorico(irPara: (String) -> Unit) {
+    val context = LocalContext.current
+    val escopo = rememberCoroutineScope()
+    val dao = remember { BancoHistorico.get(context).treinosConcluidos() }
+    // null enquanto o banco ainda não respondeu
+    val historico by remember { dao.listar(Sessao.id) }.collectAsState(initial = null)
+    var apagando by remember { mutableStateOf<TreinoConcluido?>(null) }
+
+    ConteudoTela {
+        val lista = historico
+        when {
+            lista == null -> Carregando()
+
+            lista.isEmpty() -> {
+                TextoVazio("Nenhum treino concluído ainda. Em Meus Treinos, toque em \"Concluir treino\" depois de treinar.")
+                Button(onClick = { irPara("aluno-treinos") }, modifier = Modifier.fillMaxWidth()) {
+                    Text("Ir para Meus Treinos")
+                }
+            }
+
+            else -> {
+                TextoSecundario(
+                    if (lista.size == 1) "1 treino concluído" else "${lista.size} treinos concluídos"
+                )
+                lista.forEach { item ->
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Treino de ${item.diaSemana}", fontWeight = FontWeight.Bold)
+                            TextoSecundario(
+                                "${formatarMomento(item.concluidoEm)} • ${item.quantidadeExercicios} exercício(s)"
+                            )
+                        }
+                        IconButton(onClick = { apagando = item }) {
+                            Icon(Icons.Outlined.Delete, contentDescription = "Apagar treino de ${item.diaSemana}")
+                        }
+                    }
+                    HorizontalDivider()
+                }
+            }
+        }
+    }
+
+    apagando?.let { item ->
+        DialogoConfirmacao(
+            titulo = "Apagar do histórico?",
+            mensagem = "O treino de ${item.diaSemana} feito em ${formatarMomento(item.concluidoEm)} vai sair do seu histórico.",
+            textoConfirmar = "Apagar",
+            perigo = true,
+            aoConfirmar = {
+                apagando = null
+                escopo.launch {
+                    dao.apagar(item)
+                    mostrarToast(context, "Treino apagado do histórico.")
+                }
+            },
+            aoCancelar = { apagando = null }
+        )
+    }
+}
+
+private fun formatarMomento(millis: Long): String =
+    DateTimeFormatter.ofPattern("dd/MM/yyyy 'às' HH:mm")
+        .format(Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()))
 
 // contagem de descanso entre as séries; rememberSaveable mantém o tempo ao girar o celular
 @Composable
@@ -289,6 +393,7 @@ fun TelaAlunoPerfil() {
             return@ConteudoTela
         }
         Column(verticalArrangement = Arrangement.spacedBy(Espaco.pequeno)) {
+            FotoPerfil(Sessao.id)
             CampoTexto(nome, { nome = it }, "Nome completo", "Nome completo")
             CampoTexto(peso, { peso = it }, "Peso (kg)", "Ex: 75,5", KeyboardType.Decimal)
             CampoTexto(altura, { altura = it }, "Altura (m)", "Ex: 1,75", KeyboardType.Decimal)

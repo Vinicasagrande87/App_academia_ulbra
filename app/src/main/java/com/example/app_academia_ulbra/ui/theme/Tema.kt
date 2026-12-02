@@ -10,6 +10,7 @@ import androidx.compose.ui.unit.dp
 
 val VerdeUlbra = Color(0xFF025E55)
 val DouradoUlbra = Color(0xFFB8863A)
+val VerdeClaroUlbra = Color(0xFFCDE8E4)
 
 // cores de aviso, as mesmas do Ionic que o site usa (success, warning, danger, medium)
 val VerdeSucesso = Color(0xFF2DD36F)
@@ -28,7 +29,25 @@ private val CoresApp = lightColorScheme(
     background = Color.White,
     onBackground = Color.Black,
     surface = Color.White,
-    onSurface = Color.Black
+    onSurface = Color.Black,
+    // sem estas, o Material usa os tons lilás padrão (barra de baixo, diálogos, contornos...)
+    primaryContainer = VerdeClaroUlbra,
+    onPrimaryContainer = VerdeUlbra,
+    secondaryContainer = VerdeClaroUlbra,
+    onSecondaryContainer = VerdeUlbra,
+    tertiary = DouradoUlbra,
+    onTertiary = Color.White,
+    tertiaryContainer = Color(0xFFF5E6CC),
+    onTertiaryContainer = Color(0xFF5C3F0F),
+    onSurfaceVariant = Color(0xFF3F4948),
+    outline = Color(0xFF6F7978),
+    outlineVariant = Color(0xFFBFC9C7),
+    surfaceTint = VerdeUlbra,
+    surfaceContainerLowest = Color.White,
+    surfaceContainerLow = Color(0xFFF7F8F8),
+    surfaceContainer = Color(0xFFF1F3F3),
+    surfaceContainerHigh = Color(0xFFEBEEEE),
+    surfaceContainerHighest = Color(0xFFE5E9E9)
 )
 
 object Espaco{

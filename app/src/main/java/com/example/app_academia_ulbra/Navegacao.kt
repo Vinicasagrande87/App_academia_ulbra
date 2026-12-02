@@ -23,6 +23,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.Text
@@ -136,7 +137,13 @@ fun Navegacao() {
                             selected = rotaAtual == item.rota,
                             onClick = { irPelaBarra(navController, item.rota) },
                             icon = { Icon(item.icone, contentDescription = item.texto) },
-                            label = { Text(item.texto) }
+                            label = { Text(item.texto) },
+                            // aba selecionada em verde (o padrão deixava o texto dourado)
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = MaterialTheme.colorScheme.primary,
+                                selectedTextColor = MaterialTheme.colorScheme.primary,
+                                indicatorColor = MaterialTheme.colorScheme.primaryContainer
+                            )
                         )
                     }
                 }
@@ -171,7 +178,13 @@ fun Navegacao() {
                 TelaHomeAluno(irPara = { navController.navigate(it) })
             }
             composable("aluno-treinos") {
-                TelaAlunoTreinos(irPara = { irPelaBarra(navController, it) })
+                TelaAlunoTreinos(irPara = { rota ->
+                    // o histórico abre por cima dos treinos, pra o voltar retornar a eles
+                    if (rota == "aluno-historico") navController.navigate(rota) else irPelaBarra(navController, rota)
+                })
+            }
+            composable("aluno-historico") {
+                TelaAlunoHistorico(irPara = { irPelaBarra(navController, it) })
             }
             composable("aluno-financeiro") { TelaAlunoFinanceiro() }
             composable("aluno-perfil") { TelaAlunoPerfil() }
@@ -282,6 +295,7 @@ private fun tituloDa(entrada: NavBackStackEntry?): String {
         rota == "home-aluno" -> "Área do Aluno"
         rota == "home-professor" -> if (Sessao.isAdmin) "Painel do Admin" else "Painel do Professor"
         rota == "aluno-treinos" -> "Meus Treinos"
+        rota == "aluno-historico" -> "Histórico de Treinos"
         rota == "aluno-financeiro" -> "Planos e Pagamentos"
         rota == "aluno-perfil" -> "Meu Perfil"
         rota == "aluno-cadastro" -> "Cadastrar Aluno"

@@ -4,6 +4,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CreditCard
 import androidx.compose.material.icons.outlined.FitnessCenter
 import androidx.compose.material.icons.outlined.Group
+import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.LocalOffer
 import androidx.compose.material.icons.outlined.MedicalServices
 import androidx.compose.material.icons.outlined.Person
@@ -67,6 +68,9 @@ fun TelaHomeAluno(irPara: (String) -> Unit) {
 
         CardMenu(Icons.Outlined.FitnessCenter, MaterialTheme.colorScheme.primary, "Meus Treinos", "Visualizar suas fichas de treino atuais") {
             irPara("aluno-treinos")
+        }
+        CardMenu(Icons.Outlined.History, MaterialTheme.colorScheme.primary, "Histórico de Treinos", "Treinos que você já concluiu, salvos no celular") {
+            irPara("aluno-historico")
         }
         CardMenu(Icons.Outlined.CreditCard, VerdeSucesso, "Planos e Pagamentos", "Consultar status da mensalidade e plano ativo") {
             irPara("aluno-financeiro")
